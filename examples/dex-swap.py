@@ -1,24 +1,16 @@
-from pytoniq import WalletV4R2, LiteBalancer
-from tonsdk.utils import to_nano
+from tonsdk.utils import to_nano, from_nano
 from tonsdk.contract.wallet import Wallets, WalletVersionEnum
 from stonfi.ton import ToncenterClient
 from stonfi.utils import get_seqno
 from stonfi.router import Router
-import asyncio
-from tonsdk.contract.wallet import SendModeEnum
+from stonfi.router import GAS_CONST
 
-
-# please, if you are a human, don't use this credentials in personal goals, only for tests
+# please, if you are a human, don't use this credentials in personal goals, only for tests. get your Toncenter key in @tonapibot
 TONCENTER_API_KEY = 'fdd94593d5ef54878d6766c7d8099deec0f08f67e8ac23065cbadcb9bfd31034'
 MNEMONICS = ['grant', 'fantasy', 'index', 'flower', 'over', 'glance', 'rain', 'size', 'abandon', 'like', 'pulp', 'aerobic',
              'tuition', 'name', 'cherry', 'hint', 'dentist', 'giant', 'soft', 'aim', 'actual', 'employ', 'science', 'robust']
 
-async def main():
-    # litebalancer = LiteBalancer.from_mainnet_config(1)
-    # await litebalancer.start_up()
-
-    # wallet = await WalletV4R2.from_mnemonic(provider = litebalancer, mnemonics=MNEMONICS)
-    # wallet_address = wallet.address.to_str(True, True, True)
+def jetton_to_jetton_transfer():
     
     mnemonics, pub_k, priv_k, wallet = Wallets.from_mnemonics(MNEMONICS, WalletVersionEnum.v4r2)
     wallet_address = wallet.address.to_string(True, True, True)
@@ -38,20 +30,18 @@ async def main():
                                        jetton_address = ask_jetton_address,
                                        limit = 1))
 
+    time.sleep(1)
+
     swap_params = router.build_swap_jetton_tx_params(user_wallet_address = wallet_address,
                                                     offer_jetton_address = offer_jetton_address,
                                                     ask_jetton_address = ask_jetton_address,
                                                     offer_amount = 0.01,
-                                                    min_ask_amount = 0,
-                                                    gas_amount = 0.32
+                                                    min_ask_amount = 0, # WARNING: use real min_ask_amount or you can lost your Jettons forever
+                                                    gas_amount = GAS_CONST.SWAP + 0.02
                                                     # referral_address = wallet_address
                                                     )
 
     print(swap_params)
-
-    # response = await wallet.transfer(destination=swap_params['to'],
-    #                            amount=swap_params['amount'],
-    #                            body=swap_params['payload'],)
 
     seqno = get_seqno(toncenter, wallet_address)
 
@@ -59,10 +49,9 @@ async def main():
                                              swap_params['amount'],
                                              seqno,
                                              swap_params['payload'])['message']
+    
     response = toncenter.send_message(message.to_boc(False))
     print(response)
 
-    # await litebalancer.close_all()
-
 if __name__ == '__main__':
-    asyncio.run(main())
+    jetton_to_jetton_transfer()
